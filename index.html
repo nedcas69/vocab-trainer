@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2430">
+<link rel="manifest" href="manifest.json">
+<title>Words — English so'zlar</title>
+<style>
+  :root {
+    --ink: #1d2430; --paper: #eef1f4; --card: #ffffff; --muted: #6b7686;
+    --accent: #e0a526; --ok: #2f8f5b; --bad: #c0463c; --line: #d6dce4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: Georgia, "Times New Roman", serif; background: var(--paper);
+    color: var(--ink); padding: env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);
+  }
+  header { background: var(--ink); color: #fff; padding: 16px 18px; }
+  header h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .2px; }
+  header p { margin: 4px 0 0; font-size: 14px; color: #b9c2cf; font-family: system-ui, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  nav { display: flex; gap: 6px; margin-bottom: 16px; }
+  nav button {
+    flex: 1; padding: 10px 4px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 8px; font: 14px system-ui, sans-serif; cursor: pointer;
+  }
+  nav button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 14px; }
+  .word { font-size: 32px; font-weight: 700; margin: 8px 0; word-break: break-word; }
+  .meaning { font-size: 20px; color: var(--muted); min-height: 28px; }
+  .hint { font: 13px system-ui, sans-serif; color: var(--muted); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .btn {
+    flex: 1; min-width: 120px; padding: 13px; border: none; border-radius: 9px; font: 15px system-ui, sans-serif;
+    cursor: pointer; background: var(--ink); color: #fff;
+  }
+  .btn.alt { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .btn.good { background: var(--ok); }
+  .btn.bad { background: var(--bad); }
+  .btn:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  input[type=text] {
+    width: 100%; padding: 12px; font: 20px system-ui, sans-serif; border: 1px solid var(--line); border-radius: 9px;
+  }
+  .opt { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 12px; font: 16px system-ui, sans-serif;
+    background: #fff; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; color: var(--ink); }
+  .opt.right { background: #e3f3ea; border-color: var(--ok); }
+  .opt.wrong { background: #f8e4e2; border-color: var(--bad); }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 6px 0 14px; }
+  .bar > div { height: 100%; background: var(--accent); }
+  .stat { font: 14px system-ui, sans-serif; color: var(--muted); display: flex; justify-content: space-between; }
+  .stage-row { display: flex; justify-content: space-between; font: 15px system-ui, sans-serif; margin: 10px 0 2px; }
+  .boxes { display: flex; gap: 4px; margin-top: 8px; }
+  .boxes span { flex: 1; text-align: center; font: 12px system-ui, sans-serif; padding: 6px 0; background: var(--paper); border-radius: 6px; color: var(--muted); }
+  .streak { font: 15px system-ui, sans-serif; }
+  select { padding: 10px; font: 15px system-ui, sans-serif; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  .feedback { font: 15px system-ui, sans-serif; margin-top: 12px; min-height: 22px; }
+  .good-text { color: var(--ok); } .bad-text { color: var(--bad); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Words</h1>
+  <p>Inglizcha so'zlar — bosqichma-bosqich</p>
+</header>
+<main>
+  <nav>
+    <button data-tab="learn" class="active">O'rganish</button>
+    <button data-tab="quiz">Test</button>
+    <button data-tab="type">Yozish</button>
+    <button data-tab="progress">Natija</button>
+  </nav>
+
+  <!-- LEARN -->
+  <section id="tab-learn">
+    <div class="card">
+      <div class="stat"><span id="learnStage"></span><span id="learnCount"></span></div>
+      <div class="word" id="fWord">—</div>
+      <div class="meaning" id="fMeaning"></div>
+      <div class="hint" id="fHint">Kartani ochish uchun bosing</div>
+      <div class="row">
+        <button class="btn alt" id="btnFlip">Ko'rsatish</button>
+      </div>
+      <div class="row hidden" id="learnRate">
+        <button class="btn bad" data-rate="no">Bilmadim</button>
+        <button class="btn good" data-rate="yes">Bildim</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="tab-quiz" class="hidden">
+    <div class="card">
+      <div class="stat"><span id="quizScore">0 / 0</span><span id="quizStage"></span></div>
+      <div class="word" id="qWord">—</div>
+      <div class="hint">Bu so'zning tarjimasini tanlang</div>
+      <div id="qOpts"></div>
+      <div class="feedback" id="qFeedback"></div>
+      <div class="row"><button class="btn alt" id="qNext">Keyingisi</button></div>
+    </div>
+  </section>
+
+  <!-- TYPE -->
+  <section id="tab-type" class="hidden">
+    <div class="card">
+      <div class="stat"><span id="tScore">0 / 0</span><span id="tStage"></span></div>
+      <div class="meaning" id="tMeaning">—</div>
+      <div class="hint">Inglizcha yozing va Enter bosing</div>
+      <input type="text" id="tInput" autocomplete="off" autocapitalize="none" spellcheck="false" style="margin-top:10px">
+      <div class="feedback" id="tFeedback"></div>
+      <div class="row">
+        <button class="btn alt" id="tHint">Yordam</button>
+        <button class="btn" id="tNext">Keyingisi</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section id="tab-progress" class="hidden">
+    <div class="card">
+      <div class="stat"><span>Umumiy o'zlashtirish</span><span id="pctTotal">0%</span></div>
+      <div class="bar"><div id="barTotal" style="width:0%"></div></div>
+      <div class="hint">O'zlashtirilgan so'z: 4-5 qutida bo'lgan so'zlar</div>
+      <div class="streak" id="streakText" style="margin-top:12px"></div>
+      <div id="stageList"></div>
+    </div>
+    <div class="card">
+      <label class="hint">Eslatma vaqtlari (kuniga 4 marta)</label>
+      <div class="row" id="remindRow"></div>
+      <div class="row"><button class="btn alt" id="btnNotify">Bildirishnomaga ruxsat</button></div>
+      <div class="hint" id="notifyStatus" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="row"><button class="btn bad" id="btnReset">Hammasini tiklash</button></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ---------- WORD DATA ----------
+   Stage = 50 words. Add more by appending entries; stages are built automatically. */
+const WORDS = [
+["time","vaqt"],["year","yil"],["people","odamlar"],["way","yo'l, usul"],["day","kun"],["man","erkak"],["thing","narsa"],["woman","ayol"],["life","hayot"],["child","bola"],
+["world","dunyo"],["school","maktab"],["state","davlat"],["family","oila"],["student","talaba"],["group","guruh"],["country","mamlakat"],["problem","muammo"],["hand","qo'l"],["part","qism"],
+["place","joy"],["case","holat"],["week","hafta"],["company","kompaniya"],["system","tizim"],["program","dastur"],["question","savol"],["work","ish"],["government","hukumat"],["number","raqam"],
+["night","tun"],["point","nuqta"],["home","uy"],["water","suv"],["room","xona"],["mother","ona"],["area","hudud"],["money","pul"],["story","hikoya"],["fact","fakt"],
+["month","oy"],["lot","ko'p"],["right","to'g'ri, huquq"],["study","o'qish"],["book","kitob"],["eye","ko'z"],["job","kasb, ish"],["word","so'z"],["business","biznes"],["issue","masala"],
+["side","tomon"],["kind","tur, xil"],["head","bosh"],["house","uy, bino"],["service","xizmat"],["friend","do'st"],["father","ota"],["power","kuch, hokimiyat"],["hour","soat"],["game","o'yin"],
+["line","chiziq"],["end","oxir"],["member","a'zo"],["law","qonun"],["car","mashina"],["city","shahar"],["community","jamiyat"],["name","ism"],["president","prezident"],["team","jamoa"],
+["minute","daqiqa"],["idea","g'oya"],["kid","bola"],["body","tana"],["information","ma'lumot"],["back","orqa"],["parent","ota-ona"],["face","yuz"],["others","boshqalar"],["level","daraja"],
+["office","idora"],["door","eshik"],["health","sog'liq"],["person","shaxs"],["art","san'at"],["war","urush"],["history","tarix"],["party","partiya, ziyofat"],["result","natija"],["change","o'zgarish"],
+["morning","ertalab"],["reason","sabab"],["research","tadqiqot"],["girl","qiz"],["guy","yigit"],["moment","lahza"],["air","havo"],["teacher","o'qituvchi"],["force","kuch"],["education","ta'lim"],
+["food","ovqat"],["big","katta"],["small","kichik"],["good","yaxshi"],["new","yangi"],["old","eski, qari"],["young","yosh"],["important","muhim"],["bad","yomon"],["happy","xursand"],
+["go","bormoq"],["come","kelmoq"],["see","ko'rmoq"],["know","bilmoq"],["take","olmoq"],["make","yasamoq"],["get","olmoq, bo'lmoq"],["give","bermoq"],["find","topmoq"],["think","o'ylamoq"],
+["say","aytmoq"],["tell","aytib bermoq"],["want","xohlamoq"],["try","harakat qilmoq"],["need","kerak bo'lmoq"],["feel","his qilmoq"],["become","bo'lmoq"],["leave","ketmoq"],["call","chaqirmoq, qo'ng'iroq qilmoq"],["keep","saqlamoq"],
+["begin","boshlamoq"],["help","yordam bermoq"],["show","ko'rsatmoq"],["hear","eshitmoq"],["play","o'ynamoq"],["run","yugurmoq"],["move","harakat qilmoq"],["live","yashamoq"],["believe","ishonmoq"],["bring","olib kelmoq"],
+["happen","sodir bo'lmoq"],["write","yozmoq"],["sit","o'tirmoq"],["stand","turmoq"],["lose","yo'qotmoq"],["pay","to'lamoq"],["meet","uchrashmoq"],["learn","o'rganmoq"],["understand","tushunmoq"],["remember","eslamoq"],
+["open","ochiq"],["close","yopiq"],["easy","oson"],["hard","qiyin"],["early","erta"],["late","kech"],["long","uzun"],["short","qisqa"],["high","baland"],["low","past"],["far","uzoq"],["near","yaqin"],["left","chap"],["best","eng yaxshi"],["clear","aniq"],["full","to'la"],["sure","albatta"],["real","haqiqiy"],["true","rost"],["hot","issiq"],["cold","sovuq"],["fast","tez"],["slow","sekin"],["red","qizil"],["blue","ko'k"],["green","yashil"],["white","oq"],["black","qora"],["yellow","sariq"],["color","rang"],
+["buy","sotib olmoq"],["sell","sotmoq"],["send","jo'natmoq"],["read","o'qimoq"],["speak","gapirmoq"],["talk","suhbatlashmoq"],["ask","so'ramoq"],["answer","javob bermoq"],["wait","kutmoq"],["stop","to'xtatmoq"],["build","qurmoq"],["cut","kesmoq"],["break","sindirmoq"],["drive","haydamoq"],["fly","uchmoq"],["swim","suzmoq"],["sleep","uxlamoq"],["eat","yemoq"],["drink","ichmoq"],["wear","kiymoq"],["clean","tozalamoq"],["cook","pishirmoq"],
+["table","stol"],["chair","stul"],["bed","krovat"],["window","deraza"],["phone","telefon"],["computer","kompyuter"],["internet","internet"],["street","ko'cha"],["road","yo'l"],["market","bozor"],["shop","do'kon"],["bank","bank"],["hospital","kasalxona"],["doctor","shifokor"],["police","politsiya"],["airport","aeroport"],["train","poyezd"],["bus","avtobus"],["ticket","chipta"],["price","narx"],["meal","ovqat"],["bread","non"],["milk","sut"],["tea","choy"],["coffee","qahva"],["apple","olma"],["fruit","meva"],["meat","go'sht"],["rice","guruch"],["egg","tuxum"],["cup","piyola"],
+["one","bir"],["two","ikki"],["three","uch"],["four","to'rt"],["five","besh"],["six","olti"],["seven","yetti"],["eight","sakkiz"],["nine","to'qqiz"],["ten","o'n"],["hundred","yuz"],["thousand","ming"],
+["today","bugun"],["tomorrow","ertaga"],["yesterday","kecha"],["now","hozir"],["always","doim"],["never","hech qachon"],["often","tez-tez"],["sometimes","ba'zan"],["usually","odatda"],["soon","tez orada"],
+["very","juda"],["also","shuningdek"],["only","faqat"],["here","bu yerda"],["there","u yerda"],["where","qayerda"],["when","qachon"],["why","nega"],["how","qanday"],["what","nima"],["who","kim"],["which","qaysi"],["because","chunki"],["but","lekin"],["and","va"],["or","yoki"],["if","agar"],["so","shuning uchun"],["with","bilan"],["about","haqida"],["after","keyin"],["before","oldin"],["under","ostida"],["over","ustida"],["again","yana"],["enough","yetarli"],["maybe","balki"],["please","iltimos"],["yes","ha"],["no","yo'q"],["okay","xo'p"],["hello","salom"],["goodbye","xayr"],["sorry","kechirasiz"],["thank you","rahmat"],["welcome","xush kelibsiz"],
+["dark","qorong'i"],["light","yorug'"],["heavy","og'ir"],["quiet","jim"],["loud","baland ovozli"],["strong","kuchli"],["weak","zaif"],["rich","boy"],["poor","kambag'al"],["busy","band"],["free","bepul"],["ready","tayyor"],["different","boshqacha"],["same","bir xil"],["special","maxsus"],["simple","oddiy"],["difficult","qiyin"],["careful","ehtiyotkor"],["dangerous","xavfli"],["safe","xavfsiz"],["wrong","noto'g'ri"],["beautiful","chiroyli"],["ugly","xunuk"],["tired","charchagan"],["hungry","ochqon"],["angry","jahli chiqqan"],["sad","xafa"],["afraid","qo'rqqan"],["lucky","omadli"],["funny","kulgili"],["serious","jiddiy"],["nice","yoqimli"],["gentle","mehribon"],["smart","aqlli"],["normal","odatiy"],["possible","mumkin"],["necessary","zarur"],["common","keng tarqalgan"],["public","jamoat"],["private","shaxsiy"],["local","mahalliy"],["foreign","xorijiy"],["modern","zamonaviy"],["wild","yovvoyi"],
+["agree","rozi bo'lmoq"],["allow","ruxsat bermoq"],["arrive","yetib kelmoq"],["avoid","qochmoq"],["carry","ko'tarmoq"],["catch","ushlamoq"],["choose","tanlamoq"],["collect","yig'moq"],["compare","solishtirmoq"],["continue","davom etmoq"],["create","yaratmoq"],["decide","qaror qilmoq"],["describe","tasvirlamoq"],["develop","rivojlantirmoq"],["discover","kashf qilmoq"],["discuss","muhokama qilmoq"],["drop","tushirmoq"],["enjoy","zavqlanmoq"],["enter","kirmoq"],["explain","tushuntirmoq"],["fall","yiqilmoq"],["fill","to'ldirmoq"],["follow","ergashmoq"],["forget","unutmoq"],["grow","o'smoq"],["hate","yomon ko'rmoq"],["hold","ushlab turmoq"],["hope","umid qilmoq"],["hurry","shoshilmoq"],["increase","oshirmoq"],["introduce","tanishtirmoq"],["invite","taklif qilmoq"],["join","qo'shilmoq"],["jump","sakramoq"],["laugh","kulmoq"],["listen","tinglamoq"],["look","qaramoq"],["love","sevmoq"],["manage","boshqarmoq"],["mean","anglatmoq"],["miss","sog'inmoq"],["notice","sezmoq"],["offer","taklif qilmoq"],["order","buyurmoq"],["pass","o'tmoq"],["pick","tanlab olmoq"],["plan","reja tuzmoq"],["prepare","tayyorlanmoq"],["protect","himoya qilmoq"],["pull","tortmoq"],["push","itarmoq"],["reach","yetib bormoq"],["receive","olmoq"],["remove","olib tashlamoq"],["repeat","takrorlamoq"],["report","hisobot bermoq"],["rest","dam olmoq"],["return","qaytmoq"],["rise","ko'tarilmoq"],["save","saqlamoq"],["search","qidirmoq"],["seem","ko'rinmoq"],["share","ulashmoq"],["shout","baqirmoq"],["sing","qo'shiq aytmoq"],["smile","jilmaymoq"],["solve","yechmoq"],["spend","sarflamoq"],["stay","qolmoq"],["steal","o'g'irlamoq"],["succeed","muvaffaqiyatga erishmoq"],["suggest","taklif qilmoq"],["support","qo'llab-quvvatlamoq"],["teach","o'rgatmoq"],["touch","tegmoq"],["travel","sayohat qilmoq"],["trust","ishonmoq"],["use","ishlatmoq"],["visit","tashrif buyurmoq"],["wake","uyg'onmoq"],["walk","yurmoq"],["warn","ogohlantirmoq"],["watch","tomosha qilmoq"],["win","yutmoq"],["wish","tilamoq"],["worry","tashvishlanmoq"],
+["animal","hayvon"],["bird","qush"],["cat","mushuk"],["dog","it"],["fish","baliq"],["horse","ot"],["cow","sigir"],["tree","daraxt"],["flower","gul"],["grass","o't"],["sun","quyosh"],["moon","oy"],["star","yulduz"],["sky","osmon"],["cloud","bulut"],["rain","yomg'ir"],["snow","qor"],["wind","shamol"],["fire","olov"],["earth","yer"],["ground","tuproq"],["stone","tosh"],["sea","dengiz"],["river","daryo"],["lake","ko'l"],["mountain","tog'"],["forest","o'rmon"],["island","orol"],["beach","qirg'oq"],["field","dala"],["garden","bog'"],["village","qishloq"],["town","shaharcha"],["border","chegara"],["map","xarita"],["paper","qog'oz"],["pen","ruchka"],["pencil","qalam"],["letter","xat"],["picture","rasm"],["photo","surat"],["music","musiqa"],["song","qo'shiq"],["movie","kino"],["dance","raqs"],["sport","sport"],["ball","to'p"],["player","o'yinchi"],["prize","mukofot"],["gift","sovg'a"],["birthday","tug'ilgan kun"],["holiday","bayram"],["weekend","dam olish kuni"],["season","fasl"],["summer","yoz"],["winter","qish"],["spring","bahor"],["age","yosh"],["baby","chaqaloq"],["husband","er"],["wife","xotin"],["brother","aka-uka"],["sister","opa-singil"],["son","o'g'il"],["daughter","qiz farzand"],["uncle","amaki"],["aunt","amma"],["grandmother","buvi"],["grandfather","bobo"],["neighbor","qo'shni"],["guest","mehmon"],["stranger","notanish"],["customer","xaridor"],["worker","ishchi"],["manager","menejer"],["leader","rahbar"],["king","shoh"],["queen","malika"],["language","til"],["voice","ovoz"],["sound","tovush"],["shadow","soya"],
+["arm","qo'l"],["leg","oyoq"],["foot","oyoq kaft"],["heart","yurak"],["brain","miya"],["nose","burun"],["mouth","og'iz"],["ear","quloq"],["tooth","tish"],["hair","soch"],["skin","teri"],["blood","qon"],["bone","suyak"],["stomach","oshqozon"],["neck","bo'yin"],["shoulder","yelka"],["knee","tizza"],
+["bright","yorqin"],["dry","quruq"],["wet","ho'l"],["empty","bo'sh"],["wide","keng"],["deep","chuqur"],["thick","qalin"],["thin","ingichka"],["sharp","o'tkir"],["soft","yumshoq"],["smooth","silliq"],["rough","qo'pol"],["sweet","shirin"],["sour","nordon"],["bitter","achchiq"],["salty","sho'r"],["fresh","yangi uzilgan"],["alone","yolg'iz"],["sick","kasal"],["tall","bo'yi baland"],["round","dumaloq"],["huge","juda katta"],["tiny","juda kichik"],["gray","kulrang"],["brown","jigarrang"],["pink","pushti"],["orange","apelsin rang"],["purple","binafsha"],["gold","oltin"],["silver","kumush"],["daily","kunlik"],["final","oxirgi"],["main","asosiy"],["whole","butun"],["single","yagona"],["several","bir nechta"],["certain","ma'lum"],["current","hozirgi"],["recent","yaqinda bo'lgan"],["previous","oldingi"],["future","kelajak"],["past","o'tgan"],
+["accept","qabul qilmoq"],["achieve","erishmoq"],["admit","tan olmoq"],["affect","ta'sir qilmoq"],["apply","ariza bermoq"],["argue","bahslashmoq"],["arrange","tartiblamoq"],["attack","hujum qilmoq"],["attend","qatnashmoq"],["borrow","qarz olmoq"],["breathe","nafas olmoq"],["celebrate","nishonlamoq"],["check","tekshirmoq"],["complete","tugatmoq"],["connect","ulamoq"],["consider","o'ylab ko'rmoq"],["cover","yopmoq"],["cry","yig'lamoq"],["damage","zarar yetkazmoq"],["delay","kechiktirmoq"],["deliver","yetkazib bermoq"],["deny","inkor qilmoq"],["depend","bog'liq bo'lmoq"],["destroy","vayron qilmoq"],["disappear","yo'qolmoq"],["doubt","shubhalanmoq"],["earn","ishlab topmoq"],["escape","qochib qutulmoq"],["exercise","mashq qilmoq"],["expect","kutmoq"],["experience","boshdan kechirmoq"],["fix","tuzatmoq"],["float","suzib yurmoq"],["forgive","kechirmoq"],["guess","taxmin qilmoq"],["handle","hal qilmoq"],["hide","yashirmoq"],["identify","aniqlamoq"],["ignore","e'tibor bermaslik"],["imagine","tasavvur qilmoq"],["improve","yaxshilamoq"],["involve","jalb qilmoq"],["land","qo'nmoq"],["lead","boshchilik qilmoq"],["obtain","qo'lga kiritmoq"],["operate","ishlamoq"],["owe","qarzdor bo'lmoq"],["predict","bashorat qilmoq"],["prevent","oldini olmoq"],["provide","ta'minlamoq"],["publish","nashr qilmoq"],["rent","ijaraga olmoq"],["repair","ta'mirlamoq"],["replace","almashtirmoq"],["reply","javob qaytarmoq"],["respond","javob bermoq"],["reveal","oshkor qilmoq"],["settle","joylashmoq"],["shake","silkitmoq"],["shine","porlamoq"],["sign","imzolamoq"],["sort","saralamoq"],["spread","tarqatmoq"],["suffer","azob chekmoq"],["swallow","yutmoq"],["tie","bog'lamoq"],["translate","tarjima qilmoq"],["wipe","artmoq"],["wonder","hayron bo'lmoq"],["wrap","o'ramoq"],["whisper","pichirlamoq"],["yawn","esnamoq"],
+["advice","maslahat"],["agency","agentlik"],["aim","maqsad"],["anger","g'azab"],["apartment","kvartira"],["award","sovrin"],["bag","sumka"],["bathroom","hammom"],["bedroom","yotoqxona"],["bill","hisob"],["bottle","shisha"],["box","quti"],["button","tugma"],["cake","tort"],["camera","kamera"],["candle","sham"],["card","karta"],["carpet","gilam"],["cave","g'or"],["chance","imkoniyat"],["cheese","pishloq"],["chicken","tovuq"],["chocolate","shokolad"],["circle","doira"],["cloth","mato"],["clothes","kiyim"],["coat","palto"],["corner","burchak"],["cost","xarajat"],["court","sud"],["crowd","olomon"],["danger","xavf"],["date","sana"],["debt","qarz"],["desk","ish stoli"],["dinner","kechki ovqat"],["dish","idish"],["dust","chang"],["edge","chekka"],["effect","ta'sir"],["engine","dvigatel"],["error","xato"],["exam","imtihon"],["exit","chiqish"],["factory","zavod"],["fashion","moda"],["fear","qo'rquv"],["fee","to'lov"],["fight","jang"],["flag","bayroq"],["flood","toshqin"],["floor","pol"],["fog","tuman"],["fork","vilka"],["frame","ramka"],["garbage","chiqindi"],["gate","darvoza"],["glass","stakan"],["glove","qo'lqop"],["goal","nishon"],["hat","shapka"],["heat","issiqlik"],["helmet","dubulg'a"],["hero","qahramon"],["hill","tepalik"],["hole","teshik"],["hotel","mehmonxona"],["ice","muz"],["insect","hasharot"],["iron","temir"],["jacket","kurtka"],["jar","banka"],["kitchen","oshxona"],["knife","pichoq"],["label","yorliq"],["lamp","chiroq"],["lesson","dars"],["library","kutubxona"],["lunch","tushlik"],["magazine","jurnal"],["mail","pochta"],["meeting","uchrashuv"],["menu","menyu"],["metal","metall"],["mirror","ko'zgu"],["mistake","xatolik"],["needle","igna"],["noise","shovqin"],["note","eslatma"],["oil","yog'"],["onion","piyoz"],["oven","pech"],["page","sahifa"],["pain","og'riq"],["pan","tova"],["paint","bo'yoq"],["pants","shim"],["park","bog'"],["passport","pasport"],["pepper","qalampir"],["plate","tarelka"],["pocket","cho'ntak"],["potato","kartoshka"],["pride","g'urur"],["prison","qamoqxona"],["rope","arqon"],["rule","qoida"],["salt","tuz"],["sand","qum"],["sauce","sous"],["screen","ekran"],["seat","o'rindiq"],["shelf","javon"],["shirt","ko'ylak"],["shoe","poyabzal"],["silk","ipak"],["sink","lavabo"],["skirt","yubka"],["sleeve","yeng"],["smoke","tutun"],["snake","ilon"],["sock","paypoq"],["soap","sovun"],["soup","sho'rva"],["space","bo'sh joy"],["spoon","qoshiq"],["stage","sahna"],["stair","zina"],["stamp","marka"],["step","qadam"],["stick","tayoq"],["stove","plita"],["sugar","shakar"],["suit","kostyum"],["tail","dum"],["tank","bak"],["tax","soliq"],["tent","chodir"],["tile","plitka"],["tool","asbob"],["towel","sochiq"],["tower","minora"],["toy","o'yinchoq"],["track","iz"],["trash","axlat"],["tray","tovoq"],["trip","sayohat"],["truck","yuk mashinasi"],["tunnel","tunnel"],["umbrella","soyabon"],["uniform","forma"],["vase","vaza"],["wall","devor"],["wallet","hamyon"],["wave","to'lqin"],["wheel","g'ildirak"],["whistle","hushtak"],["wing","qanot"],["wire","sim"],["wood","yog'och"],["yard","hovli"],["zoo","hayvonot bog'i"],
+["honest","halol"],["proud","faxrlangan"],["shy","uyatchan"],["brave","jasur"],["calm","xotirjam"],["nervous","asabiy"],["confused","chalkash"],["bored","zerikkan"],["excited","hayajonlangan"],["surprised","hayron qolgan"],["disappointed","umidsiz"],["worried","xavotirli"],["comfortable","qulay"],["glad","xursand"],["upset","xafa"],["jealous","hasadgo'y"],["patient","sabrli"],["lazy","dangasa"],["active","faol"],["healthy","sog'lom"],["wealthy","boy"],["clever","zehnli"],["stupid","ahmoq"],["polite","odobli"],["rude","qo'pol"],["friendly","do'stona"],["generous","saxovatli"],["selfish","xudbin"],["curious","qiziquvchan"],["wise","donishmand"],["silly","bema'ni"],["alive","tirik"],["dead","o'lik"],["ancient","qadimiy"],["cheap","arzon"],["expensive","qimmat"],
+["admire","hayratlanmoq"],["appreciate","qadrlamoq"],["approach","yaqinlashmoq"],["blame","ayblamoq"],["blink","ko'z qisish"],["bother","bezovta qilmoq"],["boil","qaynatmoq"],["bounce","sakramoq"],["bow","ta'zim qilmoq"],["brush","cho'tkalamoq"],["calculate","hisoblamoq"],["cancel","bekor qilmoq"],["chat","suhbatlashmoq"],["cheat","aldamoq"],["climb","chiqmoq"],["count","sanamoq"],["cross","kesib o'tmoq"],["crush","ezmoq"],["decorate","bezamoq"],["depart","jo'nab ketmoq"],["dig","kovlamoq"],["disagree","rozi bo'lmaslik"],["dive","sho'ng'imoq"],["encourage","ruhlantirmoq"],["engage","band qilmoq"],["entertain","ko'ngil ochmoq"],["exchange","almashtirmoq"],["excuse","kechirim so'ramoq"],["expand","kengaytirmoq"],["fetch","olib kelmoq"],["flow","oqmoq"],["gather","to'plamoq"],["glow","porlamoq"],["grab","ilib olmoq"],["greet","salomlashmoq"],["heal","davolamoq"],["hesitate","ikkilanmoq"],["hire","yollamoq"],["hug","quchoqlamoq"],["hurt","og'ritmoq"],["insist","talab qilmoq"],["instruct","yo'riqnoma bermoq"],["irritate","jahlini chiqarmoq"],["kick","tepmoq"],["kiss","o'pmoq"],["lack","yetishmaslik"],["lay","yotqizmoq"],["lean","suyanmoq"],["load","yuklamoq"],["mark","belgilamoq"],["marry","turmushga chiqmoq"],["mix","aralashtirmoq"],["nod","bosh irg'amoq"],["overcome","yengmoq"],["polish","sayqal bermoq"],["pray","ibodat qilmoq"],["punish","jazolamoq"],["reduce","kamaytirmoq"],["regret","afsuslanmoq"],["reject","rad etmoq"],["rely","ishonmoq"],["retire","nafaqaga chiqmoq"],["reward","mukofotlamoq"],["ride","minmoq"],["ruin","vayron qilmoq"],["sew","tikmoq"],["shave","soqol olmoq"],["slip","sirpanmoq"],["smash","sindirmoq"],["spill","to'kmoq"],["stare","tikilib qaramoq"],["stretch","cho'zmoq"],["struggle","kurashmoq"],["surrender","taslim bo'lmoq"],["tap","taqillatmoq"],["tease","masxara qilmoq"],["tremble","titramoq"],["vanish","g'oyib bo'lmoq"],["wander","sayr qilmoq"],["weigh","tortmoq"],
+["accident","baxtsiz hodisa"],["address","manzil"],["adult","katta odam"],["alarm","signal"],["amount","miqdor"],["angel","farishta"],["appointment","uchrashuv vaqti"],["army","armiya"],["artist","rassom"],["attention","e'tibor"],["author","muallif"],["balance","muvozanat"],["balloon","shar"],["basket","savat"],["bean","loviya"],["bench","skameyka"],["bicycle","velosiped"],["blanket","adyol"],["boat","qayiq"],["bomb","bomba"],["bowl","kosa"],["branch","shox"],["bridge","ko'prik"],["brick","g'isht"],["broom","supurgi"],["bucket","chelak"],["butter","sariyog'"],["cage","qafas"],["calendar","taqvim"],["candy","konfet"],["capital","poytaxt"],["captain","kapitan"],["castle","qal'a"],["cause","sabab"],["chain","zanjir"],["chalk","bo'r"],["champion","chempion"],["channel","kanal"],["chapter","bob"],["cheek","yonoq"],["chest","ko'krak"],["chin","iyak"],["church","cherkov"],["coal","ko'mir"],["coin","tanga"],["comedy","komediya"],["comment","izoh"],["competition","musobaqa"],["concert","konsert"],["contract","shartnoma"],["crack","yoriq"],["crime","jinoyat"],["crop","hosil"],["crown","toj"],["culture","madaniyat"],["curtain","parda"],["cushion","yostiq"],["data","ma'lumot"],["decision","qaror"],["degree","daraja"],["delivery","yetkazib berish"],["demand","talab"],["desert","cho'l"],["detail","tafsilot"],["device","qurilma"],["diamond","olmos"],["diary","kundalik"],["disease","kasallik"],["distance","masofa"],["doll","qo'g'irchoq"],["dollar","dollar"],["donkey","eshak"],["dragon","ajdar"],["drawer","tortma"],["duck","o'rdak"],["duty","burch"],["eagle","burgut"],["economy","iqtisodiyot"],["elbow","tirsak"],["elephant","fil"],["emergency","favqulodda holat"],["envelope","konvert"],["evidence","dalil"],["farmer","fermer"],["feast","ziyofat"],["feeling","tuyg'u"],["festival","festival"],["finger","barmoq"],["flame","alanga"],["flat","tekis"],["flight","reys"],["flour","un"],["fox","tulki"],["frog","qurbaqa"],["fuel","yoqilg'i"],["garage","garaj"],["gas","gaz"],["giraffe","jirafa"],["goat","echki"],["grain","don"],["grape","uzum"],["guard","qo'riqchi"],["guitar","gitara"],["gun","qurol"],["harvest","hosil yig'ish"],["hobby","xobbi"],["hunger","ochlik"],["ink","siyoh"],["jail","qamoqxona"],["journey","sayohat"],["joy","quvonch"],["judge","sudya"],["jungle","o'rmon"],["kettle","choynak"],["key","kalit"],["kingdom","qirollik"],["lady","xonim"],["lawyer","advokat"],["leaf","barg"],["lemon","limon"],["lid","qopqoq"],["lightning","chaqmoq"],["lion","sher"],["lip","lab"],["liquid","suyuqlik"],["lock","qulf"],["luck","omad"],["luggage","yuk"],["mango","mango"],["marble","marmar"],["mask","niqob"],["medicine","dori"],["monkey","maymun"],["mud","loy"],["muscle","mushak"],["nail","mix"],["navy","dengiz floti"],["nest","uya"],["newspaper","gazeta"],["niece","jiyan"],["nightmare","dahshatli tush"]
+];
+
+/* ---------- STORAGE ----------
+   Progress lives in localStorage on the phone: box 1..5 per word, plus daily activity. */
+const KEY = "vocab-trainer-v1";
+let state = JSON.parse(localStorage.getItem(KEY) || "null") || { box: {}, seen: {}, days: {}, times: ["08:00","13:00","18:00","21:00"], notifyOn: false };
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+const today = () => new Date().toISOString().slice(0,10);
+function markActivity(){ state.days[today()] = (state.days[today()]||0) + 1; save(); }
+
+/* Leitner intervals in days: box1 = today, box2 = 1 day, box3 = 3 days, box4 = 7 days, box5 = 14 days */
+const INTERVAL = [0,0,1,3,7,14];
+function boxOf(i){ return state.box[i] || 1; }
+function due(i){
+  const last = state.seen[i]; if(!last) return true;
+  const days = (Date.now() - last)/86400000;
+  return days >= INTERVAL[boxOf(i)];
+}
+function markAnswer(i, correct){
+  const b = boxOf(i);
+  state.box[i] = correct ? Math.min(5, b+1) : 1;
+  state.seen[i] = Date.now(); save(); markActivity();
+}
+
+/* ---------- STAGES ---------- */
+const STAGE_SIZE = 50;
+const stageCount = Math.ceil(WORDS.length / STAGE_SIZE);
+let stage = 0;
+function stageIndices(s){
+  const out = []; for(let i=s*STAGE_SIZE;i<Math.min(WORDS.length,(s+1)*STAGE_SIZE);i++) out.push(i); return out;
+}
+function currentPool(){ return stageIndices(stage); }
+function pick(pool){
+  // Prefer due words, lowest box first; fall back to any word in the pool.
+  const dueList = pool.filter(due);
+  const list = dueList.length ? dueList : pool;
+  list.sort((a,b)=> boxOf(a)-boxOf(b));
+  const top = list.slice(0, Math.min(5, list.length));
+  return top[Math.floor(Math.random()*top.length)];
+}
+function shuffle(a){ return a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]); }
+
+/* ---------- NAV ---------- */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  ["learn","quiz","type","progress"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab));
+  if(b.dataset.tab==="quiz") nextQuiz();
+  if(b.dataset.tab==="type") nextType();
+  if(b.dataset.tab==="progress") renderProgress();
+  if(b.dataset.tab==="learn") nextCard();
+});
+
+/* ---------- LEARN ---------- */
+let cur = null;
+function nextCard(){
+  cur = pick(currentPool());
+  document.getElementById("fWord").textContent = WORDS[cur][0];
+  document.getElementById("fMeaning").textContent = "";
+  document.getElementById("fHint").textContent = "Kartani ochish uchun bosing";
+  document.getElementById("btnFlip").classList.remove("hidden");
+  document.getElementById("learnRate").classList.add("hidden");
+  document.getElementById("learnStage").textContent = `${stage+1}-bosqich`;
+  const done = currentPool().filter(i=>state.seen[i]).length;
+  document.getElementById("learnCount").textContent = `${done} / ${currentPool().length}`;
+}
+document.getElementById("btnFlip").onclick = ()=>{
+  document.getElementById("fMeaning").textContent = WORDS[cur][1];
+  document.getElementById("fHint").textContent = "Bu so'zni eslay oldingizmi?";
+  document.getElementById("btnFlip").classList.add("hidden");
+  document.getElementById("learnRate").classList.remove("hidden");
+};
+document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{
+  markAnswer(cur, b.dataset.rate==="yes");
+  nextCard();
+});
+
+/* ---------- QUIZ ---------- */
+let qCur=null, qScore=[0,0], qAnswered=false;
+function nextQuiz(){
+  qAnswered=false;
+  qCur = pick(currentPool());
+  const pool = currentPool().filter(i=>i!==qCur);
+  const distract = shuffle(pool.length>=3 ? pool : WORDS.map((_,i)=>i).filter(i=>i!==qCur)).slice(0,3);
+  const opts = shuffle([qCur, ...distract]);
+  document.getElementById("qWord").textContent = WORDS[qCur][0];
+  document.getElementById("qFeedback").textContent = "";
+  document.getElementById("qScore").textContent = `${qScore[0]} / ${qScore[1]}`;
+  document.getElementById("quizStage").textContent = `${stage+1}-bosqich`;
+  const box = document.getElementById("qOpts"); box.innerHTML="";
+  opts.forEach(i=>{
+    const b=document.createElement("button"); b.className="opt"; b.textContent=WORDS[i][1];
+    b.onclick=()=>{
+      if(qAnswered) return; qAnswered=true;
+      const ok = i===qCur; qScore[1]++; if(ok) qScore[0]++;
+      b.classList.add(ok?"right":"wrong");
+      if(!ok) [...box.children].forEach(c=>{ if(c.textContent===WORDS[qCur][1]) c.classList.add("right"); });
+      document.getElementById("qFeedback").innerHTML = ok ? `<span class="good-text">To'g'ri!</span>` : `<span class="bad-text">Noto'g'ri. To'g'risi: ${WORDS[qCur][1]}</span>`;
+      markAnswer(qCur, ok);
+      document.getElementById("qScore").textContent = `${qScore[0]} / ${qScore[1]}`;
+    };
+    box.appendChild(b);
+  });
+}
+document.getElementById("qNext").onclick = nextQuiz;
+
+/* ---------- TYPE ---------- */
+let tCur=null, tScore=[0,0], tTries=0;
+function nextType(){
+  tCur = pick(currentPool()); tTries=0;
+  document.getElementById("tMeaning").textContent = WORDS[tCur][1];
+  document.getElementById("tInput").value="";
+  document.getElementById("tFeedback").textContent="";
+  document.getElementById("tScore").textContent = `${tScore[0]} / ${tScore[1]}`;
+  document.getElementById("tStage").textContent = `${stage+1}-bosqich`;
+  document.getElementById("tInput").focus();
+}
+function checkType(){
+  const v = document.getElementById("tInput").value.trim().toLowerCase();
+  if(!v) return;
+  const ans = WORDS[tCur][0];
+  if(v===ans){
+    tScore[1]++; if(tTries===0) tScore[0]++;
+    markAnswer(tCur, tTries===0);
+    document.getElementById("tFeedback").innerHTML = `<span class="good-text">To'g'ri! ${ans}</span>`;
+    setTimeout(nextType, 900);
+  } else {
+    tTries++;
+    document.getElementById("tFeedback").innerHTML = `<span class="bad-text">Noto'g'ri, qayta urinib ko'ring</span>`;
+    if(tTries>=2){
+      tScore[1]++; markAnswer(tCur,false);
+      document.getElementById("tFeedback").innerHTML = `<span class="bad-text">To'g'risi: ${ans}</span>`;
+      setTimeout(nextType, 1600);
+    }
+  }
+  document.getElementById("tScore").textContent = `${tScore[0]} / ${tScore[1]}`;
+}
+document.getElementById("tInput").addEventListener("keydown", e=>{ if(e.key==="Enter") checkType(); });
+document.getElementById("tHint").onclick = ()=>{
+  const ans = WORDS[tCur][0];
+  document.getElementById("tFeedback").textContent = `Boshlanishi: ${ans.slice(0,2)}…  (${ans.length} harf)`;
+};
+document.getElementById("tNext").onclick = ()=>{ if(document.getElementById("tInput").value.trim()) checkType(); else nextType(); };
+
+/* ---------- PROGRESS ---------- */
+function mastered(i){ return boxOf(i) >= 4; }
+function renderProgress(){
+  const total = WORDS.length, m = WORDS.filter((_,i)=>mastered(i)).length;
+  const pct = Math.round(m/total*100);
+  document.getElementById("pctTotal").textContent = `${pct}%  (${m}/${total})`;
+  document.getElementById("barTotal").style.width = pct+"%";
+  const days = Object.keys(state.days).sort().reverse();
+  let streak=0; let d=new Date();
+  while(state.days[d.toISOString().slice(0,10)]){ streak++; d.setDate(d.getDate()-1); }
+  document.getElementById("streakText").textContent = `Ketma-ket kunlar: ${streak}  ·  Bugun: ${state.days[today()]||0} ta amal`;
+  const list = document.getElementById("stageList"); list.innerHTML="";
+  for(let s=0;s<stageCount;s++){
+    const idx = stageIndices(s); const mm = idx.filter(mastered).length; const p = Math.round(mm/idx.length*100);
+    const row = document.createElement("div");
+    row.innerHTML = `<div class="stage-row"><span>${s+1}-bosqich</span><span>${p}%</span></div><div class="bar"><div style="width:${p}%"></div></div>`;
+    row.style.cursor="pointer"; row.onclick=()=>{ stage=s; document.querySelector('nav button[data-tab="learn"]').click(); };
+    list.appendChild(row);
+  }
+  const boxes = [1,2,3,4,5].map(b=>`<span>${b}-quti: ${WORDS.filter((_,i)=>boxOf(i)===b).length}</span>`).join("");
+  list.insertAdjacentHTML("beforeend", `<div class="boxes">${boxes}</div>`);
+  renderRemind();
+}
+
+/* ---------- REMINDERS ----------
+   Works while the app is open or in the background tab. For reminders when the phone is locked,
+   use the phone's own alarm app (see README). */
+function renderRemind(){
+  const row = document.getElementById("remindRow"); row.innerHTML="";
+  state.times.forEach((t,i)=>{
+    const inp=document.createElement("input"); inp.type="time"; inp.value=t; inp.style.flex="1";
+    inp.onchange=()=>{ state.times[i]=inp.value; save(); scheduleReminders(); };
+    row.appendChild(inp);
+  });
+  document.getElementById("notifyStatus").textContent =
+    ("Notification" in window) ? (Notification.permission==="granted" ? "Eslatmalar yoqilgan" : "Ruxsat berilmagan") : "Bu brauzerda bildirishnoma yo'q";
+}
+let timers=[];
+function scheduleReminders(){
+  timers.forEach(clearTimeout); timers=[];
+  if(!("Notification" in window) || Notification.permission!=="granted") return;
+  state.times.forEach(t=>{
+    const [h,m]=t.split(":").map(Number);
+    const at=new Date(); at.setHours(h,m,0,0); if(at<=new Date()) at.setDate(at.getDate()+1);
+    timers.push(setTimeout(()=>{
+      new Notification("Words", { body: "5 daqiqa: 10 ta so'z takrorlang" });
+      scheduleReminders();
+    }, at-new Date()));
+  });
+}
+document.getElementById("btnNotify").onclick = async ()=>{
+  if(!("Notification" in window)) return renderRemind();
+  await Notification.requestPermission(); renderRemind(); scheduleReminders();
+};
+document.getElementById("btnReset").onclick = ()=>{
+  if(confirm("Barcha natijalar o'chirilsinmi?")){ state.box={}; state.seen={}; state.days={}; save(); renderProgress(); }
+};
+
+/* ---------- INIT ---------- */
+nextCard();
+scheduleReminders();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>

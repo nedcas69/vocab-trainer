@@ -1,0 +1,10 @@
+{
+  "name": "Words — English so'zlar",
+  "short_name": "Words",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#eef1f4",
+  "theme_color": "#1d2430",
+  "lang": "uz",
+  "icons": []
+}
