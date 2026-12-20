@@ -92,7 +92,7 @@
   <!-- QUIZ -->
   <section id="tab-quiz" class="hidden">
     <div class="card">
-      <div class="stat"><span id="quizScore">0 / 0</span><span id="quizStage"></span></div>
+      <div class="stat"><span id="qScore">0 / 0</span><span id="quizStage"></span></div>
       <div class="word" id="qWord">—</div>
       <div class="hint">Bu so'zning tarjimasini tanlang</div>
       <div id="qOpts"></div>
@@ -255,7 +255,9 @@ function nextQuiz(){
   qAnswered=false;
   qCur = pick(currentPool());
   const pool = currentPool().filter(i=>i!==qCur);
-  const distract = shuffle(pool.length>=3 ? pool : WORDS.map((_,i)=>i).filter(i=>i!==qCur)).slice(0,3);
+  const candidates = (pool.length>=3 ? pool : WORDS.map((_,i)=>i))
+    .filter(i=>i!==qCur && WORDS[i][1]!==WORDS[qCur][1]);
+  const distract = shuffle(candidates).slice(0,3);
   const opts = shuffle([qCur, ...distract]);
   document.getElementById("qWord").textContent = WORDS[qCur][0];
   document.getElementById("qFeedback").textContent = "";
